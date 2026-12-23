@@ -25,14 +25,18 @@ When implementing features, prefer scalable solutions over one-off implementatio
 
 ## Tech Stack
 
-- Next.js (App Router)
 - React
+- Vite
+- React Router
 - TypeScript
 - Tailwind CSS v4
 - shadcn/ui
 - Recharts
 - Lucide React
 - React Icons (brand icons only)
+- Express
+- Prisma
+- PostgreSQL
 
 ---
 
@@ -41,17 +45,15 @@ When implementing features, prefer scalable solutions over one-off implementatio
 Prefer this flow:
 
 ```
-GitHub API
+React SPA
         ↓
-Route Handlers / Server Actions
+Express API
         ↓
-Caching Layer
+Caching and transformation layer
         ↓
-Transformation Layer
+GitHub API / PostgreSQL
         ↓
-Reusable Hooks
-        ↓
-UI Components
+Reusable React hooks and UI components
 ```
 
 Business logic should never live inside UI components.
@@ -62,11 +64,11 @@ Business logic should never live inside UI components.
 
 Prefer:
 
-- Server Components
-- Route Handlers
-- Server Actions where appropriate
+- Fetch data through the Express API.
+- Keep GitHub credentials and database access on the API server.
+- Keep API access and response shaping in reusable client helpers/hooks.
 
-Avoid fetching directly from GitHub inside client components unless explicitly required.
+Avoid calling the GitHub API directly from browser components.
 
 ---
 
@@ -78,11 +80,9 @@ Always think about caching.
 
 Preferred order:
 
-1. Next.js fetch cache
-2. revalidate
-3. unstable_cache
-4. React cache()
-5. Redis (future)
+1. Reuse the API's in-memory TTL cache.
+2. Avoid duplicate GitHub API requests.
+3. Use a shared cache such as Redis if multiple API instances require it.
 
 Avoid unnecessary API requests.
 
@@ -115,18 +115,18 @@ Before creating a component:
 Reusable UI belongs in:
 
 ```
-components/ui
+src/components/ui
 ```
 
 Feature components belong in:
 
 ```
-components/landing
-components/dashboard
-components/analytics
-components/widgets
-components/readme
-components/shared
+src/components/landing
+src/components/dashboard
+src/components/analytics
+src/components/widgets
+src/components/readme
+src/components/shared
 ```
 
 ---
@@ -235,7 +235,7 @@ Use React Icons only for brand icons.
 - Keep files small.
 - Prefer composition.
 
-Only use `"use client"` when necessary.
+Do not add framework-specific component directives; the Vite app runs React components in the browser.
 
 ---
 

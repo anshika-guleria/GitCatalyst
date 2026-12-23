@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GitCatalyst
 
-## Getting Started
+GitCatalyst is a React + Vite dashboard with a standalone Express API, PostgreSQL, and Prisma.
 
-First, run the development server:
+## Requirements
 
-```bash
+- Node.js 20+
+- PostgreSQL
+- A GitHub OAuth App
+
+## Run the demo
+
+The UI can run without a database or GitHub OAuth setup. Open the dashboard and choose **Try Demo**, or select **Enter Demo Guest Mode** on the sign-in page, to view clearly labeled sample data. Live mode does not silently replace backend errors with sample data:
+
+```powershell
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:5173`. The Vite app runs on port 5173 and the Express API on port 4000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The README card builder renders seven SVG widgets: **Overview Stats**, **Recent Activity**, **Public Activity Streak**, **Primary Languages**, **Top Repository**, **Profile Banner**, and **GitCatalyst Milestones**. Live cards use public GitHub profile data, the latest 100 updated non-fork public repositories, and the recent public events GitHub exposes. They do not include private contribution activity. Repository stars, language shares, and the top-repository selection only cover those fetched repositories. Activity and streak values only reflect events returned by GitHub; the streak is not GitHub's complete contribution streak. Milestones are GitCatalyst-defined thresholds, not GitHub awards.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The SVG designs use theme-aware scrapbook details—gingham and paper-speckle patterns, stitched frames, washi-tape accents, and small data-linked stickers—while keeping metrics readable and the output embeddable.
 
-## Learn More
+Each username's widget snapshot is cached in the API process for 15 minutes (up to 256 usernames), and SVG responses are cacheable for 5 minutes. A cache miss makes three GitHub requests; changing card themes or types reuses the same snapshot. The dashboard preview waits 350 ms after an option change before requesting another SVG. The sample-data toggle affects only its preview, not copied embed URLs. The Express API must be running to render SVGs.
 
-To learn more about Next.js, take a look at the following resources:
+Dashboard public insights include all-time merged public pull requests authored by the selected profile and that profile's open and closed public issues. These use GitHub's search API without requesting private-repository permissions and are cached in the API process for 15 minutes. Dashboard data is also cached in the API process for 15 minutes, with concurrent requests for the same username and token sharing one fetch. Both caches hold up to 256 entries. Detailed PR merge timing and coding-hour breakdowns are not shown as live metrics because the available public data does not provide complete history for them.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The API limits each client IP to 100 requests per 15 minutes, with a separate limit of 30 GitHub-data requests per minute and 3 uncached public-insights lookups per minute. Cached insights do not count against the strict lookup limit, and `/api/health` is exempt from the general limit. Responses include standard rate-limit headers and a `Retry-After` header when a limit is exceeded. Rate-limit counters and API caches are process-local; multi-instance deployments need a shared store such as Redis to enforce global limits and share cached data.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Configure the live backend
 
-## Deploy on Vercel
+Copy `.env.example` to `.env` and set:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `DATABASE_URL` to your PostgreSQL connection string.
+- `AUTH_SECRET` to a random secret of at least 32 characters.
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` from your OAuth App.
+- `GITHUB_CALLBACK_URL` to `http://localhost:4000/api/auth/github/callback` for local development.
+- `WEB_ORIGIN` to `http://localhost:5173` for local development.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set the GitHub OAuth App homepage to `http://localhost:5173` and its authorization callback URL to the value of `GITHUB_CALLBACK_URL`.
+
+Then start PostgreSQL and run:
+
+```powershell
+npm run prisma:generate
+npm run prisma:migrate
+npm run dev
+```
+
+The API health endpoint is `http://localhost:4000/api/health`. Vite proxies `/api` requests to the API during development.
+
+## Production
+
+Build the static frontend with `npm run build`. Deploy the `dist` directory to a static host and run the API with `npm run start:api`. Configure `VITE_API_URL` to the public API origin at frontend build time, and set `WEB_ORIGIN`, `GITHUB_CALLBACK_URL`, and `DATABASE_URL` on the API. Use HTTPS for both production origins.
+
+## Prisma
+
+- `npm run prisma:generate` generates the Prisma client.
+- `npm run prisma:migrate` creates/applies a development migration.
+- `npm run prisma:deploy` applies committed migrations in production.
