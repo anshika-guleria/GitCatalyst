@@ -53,7 +53,9 @@ The API health endpoint is `http://localhost:4000/api/health`. Vite proxies `/ap
 
 ## Production
 
-Build the static frontend with `npm run build`. Deploy the `dist` directory to a static host and run the API with `npm run start:api`. Configure `VITE_API_URL` to the public API origin at frontend build time, and set `WEB_ORIGIN`, `GITHUB_CALLBACK_URL`, and `DATABASE_URL` on the API. Use HTTPS for both production origins.
+Build the static frontend with `npm run build`. For the Express API on Render, create a **Web Service** from this GitHub repository using the repository root, build command `npm install && npm run prisma:generate && npm run prisma:deploy`, and start command `npm run start:api`. Set the API's `DATABASE_URL`, `AUTH_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, and `WEB_ORIGIN` in Render's environment settings. The API listens on Render's assigned `PORT`.
+
+Deploy the frontend's `dist` directory to Vercel. For Vercel, `vercel.json` rewrites client-side routes to `index.html` so React Router pages can be opened or refreshed directly. Set `VITE_API_URL` to the Render API's public origin in Vercel at build time. Set the GitHub OAuth App homepage URL to the Vercel frontend URL and its authorization callback URL to the exact API `GITHUB_CALLBACK_URL`. Use HTTPS for both production origins.
 
 ## Prisma
 
