@@ -94,7 +94,7 @@ export function ProfileHeroCard({
               <Badge variant="pink" size="sm">
                 @{user.login}
               </Badge>
-              <Badge variant="violet" size="sm">
+              <Badge variant="default" size="sm">
                 {impactLabel}
               </Badge>
             </div>
