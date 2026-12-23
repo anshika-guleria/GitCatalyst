@@ -53,9 +53,11 @@ The API health endpoint is `http://localhost:4000/api/health`. Vite proxies `/ap
 
 ## Production
 
-Build the static frontend with `npm run build`. For the Express API on Render, create a **Web Service** from this GitHub repository using the repository root, build command `npm install && npm run prisma:generate && npm run prisma:deploy`, and start command `npm run start:api`. Set the API's `DATABASE_URL`, `AUTH_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, and `WEB_ORIGIN` in Render's environment settings. The API listens on Render's assigned `PORT`.
+Build the static frontend with `npm run build`. For the Express API on Render, create a **Web Service** from this GitHub repository using the repository root, build command `npm install && npm run prisma:generate && npm run prisma:deploy`, and start command `npm run start:api`. Set the API's `DATABASE_URL`, `AUTH_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, and `WEB_ORIGIN` in Render's environment settings. Set `GITHUB_TOKEN` to a GitHub personal access token to avoid unauthenticated GitHub API rate limits for widgets and dashboard requests. The API listens on Render's assigned `PORT`.
 
-Deploy the frontend's `dist` directory to Vercel. For Vercel, `vercel.json` rewrites client-side routes to `index.html` so React Router pages can be opened or refreshed directly. Set `VITE_API_URL` to the Render API's public origin in Vercel at build time. Set the GitHub OAuth App homepage URL to the Vercel frontend URL and its authorization callback URL to the exact API `GITHUB_CALLBACK_URL`. Use HTTPS for both production origins.
+For a single Render **Docker Web Service** using the repository's `Dockerfile`, the Express server serves the built frontend and API on the same origin; leave `VITE_API_URL` unset and set `WEB_ORIGIN` to that service's public URL. If the frontend and API are deployed as separate services, set `VITE_API_URL` to the Render API's public origin in the frontend's build environment and set `WEB_ORIGIN` to the frontend's public URL in the API environment. Frontend environment variables are read at build time, so redeploy after changing `VITE_API_URL`.
+
+Alternatively, deploy the frontend's `dist` directory to Vercel. For Vercel, `vercel.json` rewrites client-side routes to `index.html` so React Router pages can be opened or refreshed directly. Set `VITE_API_URL` to the Render API's public origin in Vercel at build time. Set the GitHub OAuth App homepage URL to the frontend URL and its authorization callback URL to the exact API `GITHUB_CALLBACK_URL`. Use HTTPS for both production origins.
 
 ## Prisma
 

@@ -51,10 +51,12 @@ const widgetCache = new Map<
 >();
 const widgetCacheTtl = 15 * 60 * 1000;
 
-async function fetchPublicEvents(username: string): Promise<GitHubPublicEvent[]> {
+async function fetchPublicEvents(username: string, patToken?: string): Promise<GitHubPublicEvent[]> {
+  const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
+  if (patToken) headers.Authorization = `Bearer ${patToken}`;
   const response = await fetch(
     `https://api.github.com/users/${encodeURIComponent(username)}/events/public?per_page=100`,
-    { headers: { Accept: "application/vnd.github+json" } }
+    { headers }
   );
   if (!response.ok) {
     throw new GitHubApiError("GitHub public events request failed", response.status);
@@ -67,10 +69,11 @@ export async function loadWidgetSnapshot(username: string): Promise<WidgetSnapsh
   const cached = widgetCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.promise;
 
+  const patToken = process.env.GITHUB_TOKEN;
   const promise = Promise.all([
-    fetchGitHubUser(username),
-    fetchGitHubRepos(username),
-    fetchPublicEvents(username),
+    fetchGitHubUser(username, patToken),
+    fetchGitHubRepos(username, patToken),
+    fetchPublicEvents(username, patToken),
   ]).then(([profile, repos, events]) => ({ profile, repos, events }));
 
   if (widgetCache.size >= 256) {
